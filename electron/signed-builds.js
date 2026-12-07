@@ -6,11 +6,13 @@ const { randomUUID } = require('node:crypto')
 const { extract } = require('./ci-archive')
 const { hashFile } = require('./ci-build')
 const { parseWorkflow } = require('./github-actions')
+const { projectDisplay, saveDisplay } = require('./catalog-package')
 
 const disk = fs.promises
 const filenames = { ios: 'app.ipa', android: 'app.apk' }
 const catalogName = 'grocer-releases.json'
 const hostedGateway = 'https://realpainpoints.com/grocer'
+const catalogFiles = new Set(['/' + catalogName, '/package.json', '/icon.png'])
 
 function installGateway(target) {
   if (target.signedGateway !== undefined) return target.signedGateway
@@ -134,6 +136,8 @@ class SignedBuilds {
       ws.builds.downloads.add(controller)
       const releases = []
       const local = path.join(this.root, id)
+      let display
+      const getDisplay = () => (display ||= projectDisplay(target.path))
       try {
         for (const item of selected) {
           const progress = (downloaded, total) => {
@@ -157,6 +161,7 @@ class SignedBuilds {
           const folder = path.join(local, entry.sha256)
           await disk.mkdir(folder, { recursive: true, mode: 0o700 })
           await disk.rename(file, path.join(folder, filenames[item.arch]))
+          await saveDisplay(folder, entry.version, getDisplay)
           releases.push(entry)
         }
         mergedReleases(target.signedCatalog?.releases || [], releases)
@@ -188,51 +193,73 @@ class SignedBuilds {
       const prepared = target.signedPrepared
       const catalog = target.signedCatalog || { releases: [] }
       const iosGateway = installGateway(target)
-      const publishGateway = !prepared && !preparedId && catalog.verlink && iosGateway !== (catalog.iosGateway || null)
-      if (!publishGateway && (!prepared || prepared.id !== preparedId ||
+      const publishCatalog = !prepared && !preparedId && catalog.verlink && (!catalog.displayVersion || iosGateway !== (catalog.iosGateway || null))
+      if (!publishCatalog && (!prepared || prepared.id !== preparedId ||
           ![target.workflow?.url, target.signedWorkflow?.url].includes(prepared.workflowUrl))) {
         throw new Error('Prepare the selected signed builds first.')
       }
       const releases = mergedReleases(catalog.releases, prepared?.releases || [])
       const name = ws.data.apps.find(app => app.targets.some(t => t.id === id)).name
       const title = name.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 256) || releases[0].title
+      const includeDisplay = !target.signedPublishing || !!target.signedPublishingDisplay
+      let previous = catalog.previous
+      if (includeDisplay && catalog.verlink && (!catalog.displayVersion || title !== catalog.title || iosGateway !== (catalog.iosGateway || null) ||
+          releases.some((release, i) => release.sha256 !== catalog.releases[i]?.sha256))) {
+        const [fork, length] = catalog.verlink.slice(7).split('.').map(Number)
+        previous = { fork, length }
+      }
       const temp = await disk.mkdtemp(path.join(ws.snapshots, 'signed-stage-'))
+      let display
+      const getDisplay = () => (display ||= projectDisplay(target.path))
       try {
         for (const entry of releases) {
           const filename = filenames[entry.platform]
-          const source = path.join(this.root, id, entry.sha256, filename)
+          const buildDir = path.join(this.root, id, entry.sha256)
+          const source = path.join(buildDir, filename)
           await verifyFile(source, entry)
           const folder = path.join(temp, 'builds', entry.sha256)
           await disk.mkdir(folder, { recursive: true })
           await disk.copyFile(source, path.join(folder, filename), fs.constants.COPYFILE_FICLONE)
+          if (includeDisplay) {
+            const metadata = await saveDisplay(buildDir, entry.version, getDisplay)
+            const pkg = path.join(metadata, 'package.json')
+            await disk.copyFile(pkg, path.join(folder, 'package.json'))
+            if (entry === releases[0]) {
+              await disk.copyFile(pkg, path.join(temp, 'package.json'))
+              await disk.copyFile(path.join(metadata, 'icon.png'), path.join(temp, 'icon.png')).catch(error => {
+                if (error.code !== 'ENOENT') throw error
+              })
+            }
+          }
         }
-        const manifest = JSON.stringify({ schema: 1, title, ...(iosGateway ? { iosGateway } : {}), releases }) + '\n'
+        const manifest = JSON.stringify({ schema: 1, title, ...(iosGateway ? { iosGateway } : {}), ...(previous ? { previous } : {}), releases }) + '\n'
         if (Buffer.byteLength(manifest) > 4 * 1024 ** 2) throw new Error('The mobile catalog exceeds 4 MiB.')
         await disk.writeFile(path.join(temp, catalogName), manifest)
         const link = catalog.link || await ws.touchDrive()
         if (!catalog.link) ws.patchTarget(id, { signedCatalog: { ...catalog, link } })
         await ws.pear.assertWritable(link)
-        const preview = await ws.pear.stage(temp, link, true, { skipPackageJson: true })
+        const preview = await ws.pear.stage(temp, link, true, { skipPackageJson: true, trackPaths: catalogFiles })
         if (catalog.verlink && catalog.verlink !== preview.base && !(target.signedPublishing && !preview.totalChanges)) {
           throw new Error('The catalog drive has changed outside Grocer. Staging stopped to preserve its contents.')
         }
-        if (preview.counts.remove || preview.counts.change > 1 ||
-            (preview.counts.change && !preview.changes.some(change => change.type === 'change' && change.path === '/' + catalogName))) {
+        if (preview.counts.remove !== preview.changes.filter(change => change.type === 'remove' && change.path === '/icon.png').length ||
+            preview.counts.change !== preview.changes.filter(change => change.type === 'change' && catalogFiles.has(change.path)).length) {
           throw new Error('Staging would replace a signed package or remove files from the catalog.')
         }
-        if (!target.signedPublishing) ws.patchTarget(id, { signedPublishing: preparedId || 'gateway', signedGateway: iosGateway })
+        if (!target.signedPublishing) ws.patchTarget(id, { signedPublishing: preparedId || 'gateway', signedPublishingDisplay: true, signedGateway: iosGateway })
         let result = preview
         if (preview.totalChanges) {
           try { result = await ws.pear.stage(temp, link, false, { skipPackageJson: true }) }
           catch (error) {
             const observed = await ws.pear.stage(temp, link, true, { skipPackageJson: true }).catch(() => null)
-            if (observed?.base === preview.base) ws.patchTarget(id, { signedPublishing: null })
+            if (observed?.base === preview.base) ws.patchTarget(id, { signedPublishing: null, signedPublishingDisplay: null })
             throw error
           }
         }
         if (result.base !== preview.base) throw new Error('The catalog changed during staging. Check the drive and retry.')
-        const next = { link, iosGateway, verlink: result.verlink || result.base, releases, stagedAt: new Date().toISOString() }
-        ws.patchTarget(id, { signedCatalog: next, signedPublishing: null, signedPrepared: null })
+        const next = { link, iosGateway, verlink: result.verlink || result.base, releases, stagedAt: new Date().toISOString(),
+          ...(includeDisplay ? { displayVersion: 1, title, previous } : {}) }
+        ws.patchTarget(id, { signedCatalog: next, signedPublishing: null, signedPublishingDisplay: null, signedPrepared: null })
         ws.startDriveSeed(link)
         return next
       } finally { await disk.rm(temp, { recursive: true, force: true }) }

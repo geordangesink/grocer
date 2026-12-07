@@ -38,7 +38,7 @@ function signedCatalogPanel(target) {
     '<div class="info-block"><label for="signed-gateway">iOS install gateway</label><div class="stage-controls"><input id="signed-gateway" type="url" autocomplete="off" spellcheck="false" placeholder="Phone-local manifest" value="' +
     escape(target.signedGateway || '') + '">' + button('signed-gateway', 'Save gateway', { disabled: !!target.busy || !!target.signedPublishing }) + '</div>' +
     '<p class="hint">Register each iOS release once with Grocer’s hosted gateway. Clear the URL to serve the manifest from the iPhone.</p></div>' +
-    (published && gatewayChanged && !target.signedPrepared ? '<div class="action-row">' + button('signed-stage', 'Publish catalog changes', { primary: true, disabled: !!target.busy || !state.pear.available }) + '</div>' : '') +
+    (published && (gatewayChanged || !catalog.displayVersion) && !target.signedPrepared ? '<div class="action-row">' + button('signed-stage', 'Publish catalog changes', { primary: true, disabled: !!target.busy || !state.pear.available }) + '</div>' : '') +
     (published ? '<div class="info-block pick-row">' + seedStatus({ seed: target.signedSeed }) + signedSeedControl(target) + '</div>' + alertBox(target.signedSeed.error) : '') + '</section>'
 }
 

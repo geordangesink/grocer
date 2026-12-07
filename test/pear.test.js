@@ -34,6 +34,22 @@ test('a completed stage needs a resulting revision on the selected drive', async
   }
 })
 
+test('signed catalog previews can track metadata updates beyond the normal display limit', async () => {
+  const pear = new Pear()
+  pear.start = (_, { onEvent }) => {
+    onEvent('staging', { verlink: before })
+    for (let i = 0; i < 1001; i++) onEvent('byte-diff', { type: 1, message: '/builds/' + i + '/package.json' })
+    for (const message of ['/package.json', '/grocer-releases.json', '/unrelated']) onEvent('byte-diff', { type: 0, message })
+    onEvent('complete', {})
+    return { done: Promise.resolve() }
+  }
+  assert.equal((await pear.stage('/payload', drive, true)).changes.length, 1000)
+  const trackPaths = new Set(['/package.json', '/grocer-releases.json'])
+  const preview = await pear.stage('/payload', drive, true, { trackPaths })
+  assert.deepEqual(preview.changes.slice(1000).map(change => change.path), [...trackPaths])
+  assert.deepEqual(preview.counts, { add: 1001, change: 3, remove: 0 })
+})
+
 test('a structured Pear failure takes precedence over a successful process exit', async () => {
   const pear = new Pear()
   pear.status = { available: true, path: process.execPath }

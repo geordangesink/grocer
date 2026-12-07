@@ -61,10 +61,17 @@ async function fixture(t, expectedWorkflow = signedUrl) {
       assert.equal(options.skipPackageJson, true)
       const catalog = await fs.readFile(path.join(dir, 'grocer-releases.json'), 'utf8')
       const next = new Map([['/grocer-releases.json', catalog]])
+      const readOptional = async file => {
+        try { next.set(file, (await fs.readFile(path.join(dir, file))).toString('base64')) }
+        catch (error) { if (error.code !== 'ENOENT') throw error }
+      }
+      await readOptional('/package.json')
+      await readOptional('/icon.png')
       for (const entry of JSON.parse(catalog).releases) {
         const bytes = await fs.readFile(path.join(dir, entry.path))
         assert.equal(digest(bytes), entry.sha256)
         next.set(entry.path, entry.sha256)
+        await readOptional(path.posix.join(path.posix.dirname(entry.path), 'package.json'))
       }
       const changes = []
       const counts = { add: 0, change: 0, remove: 0 }
@@ -81,7 +88,8 @@ async function fixture(t, expectedWorkflow = signedUrl) {
     }
   }
   connect(ws)
-  return { ws, id, store, add, packages, connect, touches: () => touched, seeds: () => seeded,
+  return { ws, id, store, project, add, packages, connect, touches: () => touched, seeds: () => seeded,
+    file: name => files.has(name) ? Buffer.from(files.get(name), 'base64') : null,
     published: () => JSON.parse(files.get('/grocer-releases.json')), tamper: () => { head++ } }
 }
 
@@ -115,6 +123,53 @@ test('signed packages use a separate persistent catalog and preserve existing re
   assert.equal(loaded.target(id).signedCatalog.link, catalogLink)
   assert.equal(loaded.getState().apps[0].targets[0].signedGateway, null)
   assert.throws(() => loaded.assertUpdateDrive(catalogLink), /separate drive/)
+})
+
+test('stages package labels, a bounded local icon and a checkpoint without rewriting older release metadata', async t => {
+  const f = await fixture(t)
+  const { ws, id, project } = f
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9W8XwqIAAAAASUVORK5CYII=', 'base64')
+  const pkg = { name: 'hello', productName: 'Hello App', scripts: { start: 'ignored' }, version: '0.0.0' }
+  await fs.writeFile(path.join(project, 'package.json'), JSON.stringify(pkg))
+  await fs.writeFile(path.join(project, 'logo.png'), png)
+  await fs.writeFile(path.join(project, 'app.json'), JSON.stringify({ expo: { icon: './logo.png' } }))
+  const first = await ws.signed.prepare(id, 1, [f.add('ios', '1.0.1')])
+  await ws.signed.stage(id, first.id)
+  const original = JSON.parse(f.file('/package.json'))
+  assert.deepEqual(original, { name: 'hello', productName: 'Hello App', version: '1.0.1', icon: '/icon.png' })
+  assert.deepEqual(f.file('/icon.png'), png)
+  assert.equal(f.published().previous, undefined)
+
+  await fs.rename(path.join(project, 'logo.png'), path.join(project, '..', 'external.png'))
+  await fs.symlink(path.join(project, '..', 'external.png'), path.join(project, 'logo.png'))
+  await fs.writeFile(path.join(project, 'package.json'), JSON.stringify({ ...pkg, productName: 'Renamed' }))
+  const second = await ws.signed.prepare(id, 2, [f.add('ios', '1.1.0')])
+  const head = await ws.signed.stage(id, second.id)
+  assert.deepEqual(f.published().previous, { fork: 0, length: 1 })
+  assert.deepEqual(JSON.parse(f.file('/package.json')), { name: 'hello', productName: 'Renamed', version: '1.1.0' })
+  assert.deepEqual(JSON.parse(f.file('/builds/' + first.releases[0].sha256 + '/package.json')), original)
+  assert.equal(f.file('/icon.png'), null)
+
+  const repeat = await ws.signed.prepare(id, 2, [2])
+  assert.equal((await ws.signed.stage(id, repeat.id)).verlink, head.verlink)
+  assert.deepEqual(f.published().previous, { fork: 0, length: 1 })
+})
+
+test('resumes a pre-metadata stage before upgrading the existing catalog in place', async t => {
+  const f = await fixture(t)
+  const { ws, id } = f
+  const prepared = await ws.signed.prepare(id, 1, [f.add('ios', '1.0.0')])
+  ws.patchTarget(id, { signedPublishing: prepared.id, signedGateway: null })
+  const legacy = await ws.signed.stage(id, prepared.id)
+  assert.equal(legacy.displayVersion, undefined)
+  assert.equal(f.file('/package.json'), null)
+  const upgraded = await ws.signed.stage(id, null)
+  assert.equal(upgraded.displayVersion, 1)
+  assert.equal(upgraded.link, legacy.link)
+  assert.deepEqual(f.published().previous, { fork: 0, length: 1 })
+  assert.equal(JSON.parse(f.file('/package.json')).name, 'hello')
+  assert.deepEqual(upgraded.releases, legacy.releases)
+  assert.equal(f.touches(), 1)
 })
 
 test('new and previously unconfigured catalogs publish the hosted gateway', async t => {

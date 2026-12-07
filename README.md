@@ -43,6 +43,8 @@ Open a successful run from the mobile target’s connected workflow, or connect 
 
 **Stage & seed packages** adds the selected builds to a dedicated catalog drive. Copy its **Project link** into Grocer Mobile. Subsequent builds use the same link and earlier packages remain available. **Distribution** also manages this drive’s local seeder.
 
+The mobile library reads the app’s `productName` or `name` from its published package metadata. Grocer snapshots these fields from the attached mobile checkout and uses each signed artifact’s version. It includes a local PNG from the package or Expo icon setting, `assets/icon.png`, or `icon.png` when available. Choose **Publish catalog changes** on an older catalog to add app metadata to its existing link.
+
 The default iOS install gateway is `https://realpainpoints.com/grocer`. [Register each iOS release](../ios-install-gateway/README.md) once so the gateway can serve its install manifest. Grocer Mobile downloads the IPA over Pear. To use your organization’s gateway, enter its HTTPS URL. To serve the manifest from the iPhone, clear the URL and click **Save gateway**. For an existing catalog, click **Publish catalog changes** to update testers on the same project link.
 
 ## Product plan

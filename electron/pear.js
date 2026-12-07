@@ -152,7 +152,7 @@ class Pear {
     if (!writable) throw new Error('This Pear installation does not own the selected drive.')
   }
 
-  async stage(dir, link, dryRun, { skipPackageJson = false } = {}) {
+  async stage(dir, link, dryRun, { skipPackageJson = false, trackPaths } = {}) {
     const changes = [], counts = { add: 0, change: 0, remove: 0 }
     let base, verlink, complete = false
     const flags = dryRun ? ['--dry-run', '--json'] : ['--json']
@@ -166,7 +166,7 @@ class Pear {
         const type = { '-1': 'remove', '0': 'change', '1': 'add' }[data.type]
         if (!type) return
         counts[type]++
-        if (changes.length < 1000) changes.push({ type, path: data.message })
+        if (changes.length < 1000 || trackPaths?.has(data.message)) changes.push({ type, path: data.message })
       }
     }).done
     if (!complete || !isRevision(base, link) || (!dryRun && !isRevision(verlink, link))) {
