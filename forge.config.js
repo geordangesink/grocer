@@ -2,7 +2,7 @@ const path = require('node:path')
 
 module.exports = {
   packagerConfig: {
-    appBundleId: 'dev.grocer.desktop',
+    appBundleId: 'com.realpainpoints.grocer',
     icon: path.join(__dirname, 'assets', 'grocer'),
     osxSign: {
       identity: '-',
