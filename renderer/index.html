@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>Grocer</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./signed.js" defer></script>
+  <script src="./workflow.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <aside class="sidebar" aria-label="Workspace sidebar">
+    <div class="wordmark"><img src="../assets/van.svg" alt=""><span>Grocer</span></div>
+    <nav id="navigation" aria-label="Workspace navigation"></nav>
+    <div id="connection"></div>
+  </aside>
+  <div class="workspace">
+    <header class="toolbar">
+      <nav id="breadcrumbs" aria-label="Breadcrumb">Workspace</nav>
+      <button type="button" class="icon-button" id="refresh" data-do="refresh" aria-label="Refresh workspace" title="Refresh workspace"></button>
+    </header>
+    <main id="content" tabindex="-1"><p class="muted">Opening workspace…</p></main>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <div id="message" class="notification" role="status"></div>
+</body>
+</html>

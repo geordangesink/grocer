@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
+  <title>Grocer</title>
+  <defs>
+    <clipPath id="tile">
+      <rect x="48" y="48" width="416" height="416" rx="104"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="#17191f" d="M48 48h416v416H48z"/>
+    <g transform="translate(99 348) scale(1.7) rotate(-32) translate(-224 -116)">
+      <g id="van" fill="#fafbf8">
+        <path fill-rule="evenodd" d="
+          M8 12h323q21 0 34 17l66 83 47 12q27 7 27 34v49q0 16-16 16h-45
+          a38 38 0 0 0-76 0H144a38 38 0 0 0-76 0H-3q-15 0-15-15V39q0-27 26-27Z
+          M337 34h5q5 0 10 6l50 64h-65q-5 0-5-5V39q0-5 5-5Z"/>
+        <circle cx="106" cy="223" r="28"/>
+        <circle cx="406" cy="223" r="28"/>
+        <g fill="#b0d944" transform="translate(224 116) rotate(-14) scale(.68) translate(-256.5 -240.5)">
+          <path d="M250 115h13v25h-13zM257 143h12v10h13v6h-50v-6h12v-5h13z"/>
+          <path d="M257 162h37v16h-75v-11h38zM257 181h50v16H207v-11h50zM257 200h50v16H207v-11h50z"/>
+          <path d="M257 219h62v17H194v-12h63zM257 239h62v16H194v-12h63zM257 258h75v16H182v-12h75z"/>
+          <path d="M257 277h87v16H169v-12h88zM257 296h87v16H169v-11h88zM257 315h87v16H169v-11h88z"/>
+          <path d="M257 334h62v16H194v-11h63zM257 353h37v13h-75v-8h38z"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "name": "grocer",
+  "productName": "Grocer",
+  "version": "0.1.0",
+  "description": "A desktop workspace for developing and distributing apps with Pear.",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "package": "electron-forge package"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "7.11.2",
+    "electron": "45.4.1"
+  },
+  "dependencies": {
+    "tar-stream": "3.2.2",
+    "yauzl": "3.4.0"
+  }
+}

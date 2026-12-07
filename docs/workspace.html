@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Grocer · Workspace preview</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1b2821;
+      --muted: #526156;
+      --rule: #d9dfd8;
+      --paper: #fafbf8;
+      --surface: #fff;
+      --green: #1b593d;
+      --light: #e5efdf;
+      --focus: #0875a2;
+      font: 15px/1.5 Inter, Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box }
+    body { margin: 0 }
+    button, input, select { font: inherit }
+    button { color: inherit; cursor: pointer }
+    button:disabled { cursor: default; opacity: .48 }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+    h1,h2,h3,p { margin: 0 }
+    h1 { font-size: clamp(2.1rem,5vw,3.1rem); line-height: 1.08; letter-spacing: -.055em; font-weight: 580 }
+    h2 { font-size: 1.32rem; line-height: 1.25; letter-spacing: -.035em; font-weight: 640 }
+    h3 { font-size: 1.03rem; line-height: 1.4; font-weight: 630 }
+    code,.mono { font: .82rem/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 214px minmax(0,1fr) }
+    .rail { background: #192d23; color: #f2f6ed; display: flex; flex-direction: column; min-height: 100vh; padding: 28px 15px 16px; gap: 29px }
+    .brand { display: flex; align-items: center; gap: 9px; padding: 1px 13px; font-size: 1.62rem; font-weight: 630; letter-spacing: -.065em }
+    .pear { width: 24px; height: 28px; position: relative; display: inline-block; transform: rotate(10deg) }
+    .pear:before { content: ""; position: absolute; background: #d0e7a4; width: 19px; height: 22px; left: 2px; bottom: 0; border-radius: 55% 45% 48% 45% / 69% 66% 34% 31% }
+    .pear:after { content: ""; position: absolute; width: 7px; height: 6px; background: #d0e7a4; top: 0; left: 13px; border-radius: 95% 0 90% 0 }
+    .rail-nav { display: grid; gap: 23px }
+    .rail-group { display: grid; gap: 3px }
+    .section-tag { font-size: .72rem; font-weight: 650; letter-spacing: .09em; text-transform: uppercase }
+    .rail .section-tag { color: #b0c2ae; margin: 0 12px 6px; overflow-wrap: anywhere }
+    .nav-btn, .profile-btn { border: 0; border-radius: 7px; background: transparent; color: #e2ebdf; width: 100%; text-align: left; display: flex; align-items: center; gap: 11px; padding: 9px 12px; font-weight: 490; font-size: .95rem }
+    .nav-btn:hover, .profile-btn:hover { background: #273e31 }
+    .rail [aria-current="page"] { background: #344b39; color: #fff }
+    .rail-icon { width: 16px; height: 16px; display: inline-grid; place-items: center; font: 17px/1 system-ui, sans-serif; color: #c8dabb }
+    .profile-btn { margin-top: auto; border-top: 1px solid #405247; border-radius: 0; padding-top: 17px; gap: 10px }
+    .avatar { width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center; border-radius: 50%; background: #e6ebd4; color: #354932; font-size: .73rem; font-weight: 710 }
+    .profile-btn small,.member small { display: block; font-size: .78rem; color: #b9c9b7 }
+    .shell { min-width: 0 }
+    .bar { min-height: 65px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--rule); padding: 12px clamp(22px,4.5vw,75px); background: var(--surface) }
+    .crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; font-size: .86rem; color: var(--muted) }
+    .crumbs button { border: 0; background: transparent; padding: 3px; color: var(--green); font: inherit }
+    .crumbs button:hover,.text-btn:hover { text-decoration: underline }
+    .crumbs span[aria-hidden] { color: #849085 }
+    .preview { color: #4e594d; font-size: .76rem; text-align: right }
+    .preview strong { color: #344635; font-weight: 610 }
+    main { width: 100%; max-width: 1240px; margin: 0 auto; padding: clamp(26px,4.3vw,62px) clamp(22px,4.5vw,75px) 56px }
+    .page-head, .section-head, .pair, .actions, .member { display: flex; align-items: center; gap: 12px }
+    .page-head,.section-head,.pair { justify-content: space-between }
+    .page-head { margin-bottom: 29px; flex-wrap: wrap }
+    .section-head { margin-bottom: 14px; flex-wrap: wrap }
+    .actions { flex-wrap: wrap }
+    .segment { display: inline-flex; background: #edf0e9; border: 1px solid var(--rule); border-radius: 8px; padding: 3px; gap: 2px }
+    .segment button { border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--muted); padding: 5px 14px; font-size: .88rem }
+    .segment [aria-pressed="true"] { background: white; border-color: #d3dbd1; color: var(--ink); box-shadow: 0 1px 2px #1b282110 }
+    .button,.primary { min-height: 38px; border: 1px solid #c9d1c7; border-radius: 7px; background: var(--surface); padding: 7px 13px; font-size: .88rem; font-weight: 600 }
+    .button:hover { background: #f1f4ee }
+    .primary { background: var(--green); color: white; border-color: var(--green) }
+    .primary:hover:not(:disabled) { background: #13472f }
+    .text-btn { color: var(--green); padding: 2px 0; border: 0; background: transparent; font-size: .85rem; font-weight: 600 }
+    .candidate { display: flex; justify-content: space-between; align-items: flex-end; gap: 22px; flex-wrap: wrap; background: #eaf1e3; border: 1px solid #cbdac2; border-radius: 14px; padding: clamp(21px,3vw,33px); margin-bottom: 35px }
+    .candidate .section-tag { color: #496342; display: block; margin-bottom: 11px }
+    .candidate h2 { font-size: clamp(2.2rem,4.5vw,3.6rem); font-weight: 530; line-height: 1.04; letter-spacing: -.055em }
+    .candidate .intro { margin: 8px 0 0; color: #394d3b; max-width: 50ch }
+    .panel, .app-card { border: 1px solid var(--rule); border-radius: 12px; background: var(--surface) }
+    .grid { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(240px,1fr); gap: 23px; align-items: start }
+    .panel { padding: 20px }
+    .panel.flush { padding: 0; overflow: hidden }
+    .lines { padding: 0; margin: 0; list-style: none }
+    .lines li+li { border-top: 1px solid var(--rule) }
+    .line { display: grid; width: 100%; grid-template-columns: minmax(100px,1.15fr) auto minmax(85px,1fr) 10px; align-items: center; gap: 9px; padding: 14px 15px; background: transparent; border: 0; text-align: left; font-size: .9rem }
+    .line:hover { background: #f6f8f3 }
+    .line strong,.row-main { font-weight: 600 }
+    .sub { display: block; color: var(--muted); font-size: .78rem }
+    .line-state { text-align: right; color: var(--muted); font-size: .76rem }
+    .arrow { color: #718071; font-size: 1.05rem }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: .74rem; font-weight: 600; border-radius: 5px; color: var(--green); background: var(--light) }
+    .badge.wait { color: #795019; background: #fbefd8 }
+    .record { border-block-start: 1px solid var(--rule); padding: 12px 0 }
+    .record:last-child { padding-bottom: 0 }
+    .record p { color: var(--muted); font-size: .82rem; margin-top: 2px }
+    .panel .section-head { margin-bottom: 16px }
+    .stack { display: grid; gap: 15px }
+    .app-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 16px }
+    .app-card { display: flex; align-items: center; gap: 14px; padding: 18px; text-align: left }
+    .app-card:hover { border-color: #8aa384; background: #f4f8f0 }
+    .tile { flex: 0 0 auto; width: 43px; height: 43px; border-radius: 11px; background: #e5efdb; color: #285539; display: grid; place-items: center; font-size: 1.2rem; font-weight: 650 }
+    .app-card .arrow { margin-left: auto }
+    .member { min-width: 0 }
+    .member small { color: var(--muted) }
+    .intro { color: var(--muted) }
+    .wide-intro { margin: -13px 0 23px; max-width: 67ch }
+    .info { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 8px 18px; margin: 0 }
+    .info dt { color: var(--muted); font-size: .85rem }
+    .info dd { margin: 0; overflow-wrap: anywhere }
+    .keys { display: block; background: #f3f5f0; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; font-size: .77rem }
+    dialog { width: min(490px,calc(100% - 24px)); padding: 0; border: 1px solid var(--rule); border-radius: 14px; color: var(--ink); box-shadow: 0 20px 75px #1423193b; max-height: 90vh }
+    dialog::backdrop { background: #14261ad1; opacity: .48 }
+    .dialog-body { padding: 25px; display: grid; gap: 17px }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px }
+    .close { border: 0; background: transparent; color: var(--muted); font: 1.5rem/1 sans-serif; padding: 0 4px }
+    form { display: grid; gap: 15px }
+    label { display: grid; gap: 4px; color: var(--ink); font-size: .88rem; font-weight: 580 }
+    input, select { min-width: 0; width: 100%; border: 1px solid #b5c1b3; border-radius: 6px; color: var(--ink); background: white; padding: 8px 10px; font-weight: 400 }
+    .help,.empty { font-size: .85rem; color: var(--muted) }
+    .changes { margin: 5px 0 0; padding-left: 18px; font-size: .83rem; overflow-wrap: anywhere }
+    .empty { padding: 7px 0 }
+    .members-list { margin: 0; padding: 0; list-style: none }
+    .members-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding: 9px 0; font-size: .88rem }
+    .members-list li:last-child { padding-bottom: 0 }
+    .skip { position: absolute; top: -60px; left: 8px; z-index: 2; background: white; padding: 8px; color: var(--green) }
+    .skip:focus { top: 8px }
+    .notice { color: var(--green); font-size: .82rem; margin-bottom: 12px }
+    .notice:empty { display:none }
+    @media(max-width: 1080px) { .grid { grid-template-columns: minmax(0,1fr) } .app { grid-template-columns: 185px minmax(0,1fr) } }
+    @media(max-width: 700px) {
+      .app { display: block }
+      .rail { min-height: initial; padding: 11px 15px; flex-direction: row; flex-wrap: wrap; gap: 9px; align-items: center }
+      .brand { font-size: 1.23rem; padding: 1px 5px }
+      .pear { transform: scale(.82) rotate(10deg); width: 20px }
+      .profile-btn { margin: 0 0 0 auto; padding: 0 5px; width: auto; border: 0; order: 1 }
+      .profile-btn .who { display:none }
+      .rail-nav { order: 2; flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 3px }
+      .rail-group { display: contents }
+      .rail .section-tag,.rail-icon { display:none }
+      .nav-btn { width:auto; min-height:32px; padding: 4px 8px; font-size:.82rem }
+      .bar { min-height: 48px; padding: 7px 18px; gap: 6px }
+      .preview { font-size:.68rem }
+      .preview strong { display:block }
+      main { padding: 25px 16px 35px }
+      .page-head { margin-bottom:19px }
+      .candidate { margin-bottom:25px }
+      .line { padding: 12px; grid-template-columns: minmax(85px,1fr) auto minmax(65px,.8fr) 6px; gap: 6px }
+      .line-state { font-size:.72rem }
+      .panel { padding: 15px }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand"><span class="pear" aria-hidden="true"></span>Grocer</div>
+      <nav id="navigation" class="rail-nav" aria-label="Workspace"></nav>
+      <button class="profile-btn" id="profile" data-action="profile" aria-label="Open Avery's profile"><span class="avatar">AV</span><span class="who">Avery Vale<small>Personal profile</small></span></button>
+    </aside>
+    <div class="shell">
+      <header class="bar"><nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav><span class="preview"><strong>Design preview</strong> · Example data</span></header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-body" id="dialog-body"></div></dialog>
+  <script>
+    'use strict';
+    const main = document.getElementById('main');
+    const dialog = document.getElementById('dialog');
+    const people = ['Avery Vale', 'Robin Tan', 'Mika Cole', 'Lee Park', 'Sam Reed'];
+    const lineNames = ['Development', 'RC', 'Prerelease', 'Production'];
+    const lineKinds = ['Stage', 'Stage', 'Provision', 'Multisig'];
+    const phases = ['draft', 'staged', 'provisioned', 'requested', 'verified', 'approved', 'committed', 'live'];
+    const escapeText = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+    const button = (action, label, kind = 'button') => '<button type="button" class="' + kind + '" data-action="' + action + '">' + escapeText(label) + '</button>';
+    const sampleKey = seed => Array.from({length: 52}, (_, i) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const digit = seed >>> 27;
+      return 'ybndrfg8ejkmcpqxot1uwisza345h769'[i === 51 ? digit & 16 : digit];
+    }).join('');
+    function release(kind, path, phase = 'draft', demo = false) {
+      return {kind, path, phase, demo, version: demo ? (kind === 'Desktop' ? '1.4.0' : '1.2.0') : '1.0.0',
+        previous: demo ? (kind === 'Desktop' ? '1.3.2' : '1.1.1') : null,
+        signers: demo ? [...people] : [], threshold: demo ? 3 : 0, responses: [], events: [],
+        dev: {base: demo ? (kind === 'Desktop' ? '1.5.0' : '1.3.0') : '1.0.0',
+          build: demo ? 1 : 0, length: demo ? 281 : 0, seeded: demo},
+        keys: lineNames.map((_, i) => sampleKey(31 * (i + 1) + (kind === 'Desktop' ? 105 : 410) + (demo ? 0 : apps.length * 900)))};
+    }
+    const apps = [];
+    apps.push({name:'Snake', members:[...people], invites:[], targets:[
+      release('Desktop', '~/Projects/snake', 'requested', true),
+      release('Mobile', '~/Projects/snake-mobile', 'staged', true)
+    ]});
+    let selected = 0, targetIndex = 0, page = 'Releases', message = '';
+    const currentApp = () => apps[selected];
+    const target = () => currentApp().targets[targetIndex];
+    const atLeast = phase => phases.indexOf(target().phase) >= phases.indexOf(phase);
+    const revision = index => ['0.' + target().dev.length, '0.264', '0.238', atLeast('committed') ? '0.238' : '0.192'][index];
+    const link = index => 'pear://' + revision(index) + '.' + target().keys[index];
+    const bareLink = index => 'pear://' + target().keys[index];
+    const codeField = (label, value) => '<div><p class="help">' + escapeText(label) + '</p><code class="keys">' + escapeText(value) + '</code></div>';
+    const namespace = () => (target().demo ? 'holepunchto/snake' : 'grocer/' + currentApp().name.toLowerCase().replace(/[^a-z0-9-]+/g,'-')) + (target().kind === 'Mobile' ? '-mobile' : '');
+    const systems = () => target().kind === 'Desktop' ? 'macOS ARM64' : 'iOS ARM64 · Android ARM64';
+    function sampleDiff(first = false) {
+      const name = escapeText(currentApp().name);
+      const paths = ['package.json'];
+      if (target().kind === 'Desktop') paths.push('by-arch/darwin-arm64/app/' + name + '.app/Contents/Info.plist');
+      else paths.push('by-arch/ios-arm64/app/' + name + '/app.bundle','by-arch/android-arm64/app/' + name + '/app.bundle');
+      return '<div><h3>Sample file changes</h3><ul class="changes">' + paths.map(p => '<li>' + (first ? 'Added' : 'Modified') + ' · <code>' + p + '</code></li>').join('') + '</ul></div>';
+    }
+    const element = id => document.getElementById(id);
+    const pair = (title, value) => '<div class="pair record"><h3>' + escapeText(title) + '</h3><span class="sub">' + escapeText(value) + '</span></div>';
+    const status = (label, wait = false) => '<span class="badge' + (wait ? ' wait' : '') + '">' + escapeText(label) + '</span>';
+    function steps() {
+      const t = target();
+      if (t.phase === 'draft' && !t.dev.build && !t.signers.length) return ['Development','Preview the first build from this target’s prepared deployment directory.','Preview development staging','dev-preview'];
+      if (t.phase === 'draft' && !t.signers.length) return ['First release','Try the Development line, or configure a signing policy before preparing a production candidate.','Set up signing policy','policy'];
+      return {
+        draft:['First release','Prepare a candidate for the RC line.','Preview staging','stage'],
+        staged:['Release candidate','The RC is staged. Preview the changes for prerelease QA.','Preview provision','provision'],
+        provisioned:['Prerelease','The provisioned build is available for QA. Prepare its signing request when ready.','Prepare signing request','request'],
+        requested:['Production review','A signing request is ready for verification against this prerelease.','Review request','review'],
+        verified:['Collecting signatures',t.responses.length + ' of ' + t.threshold + ' required signatures received.','Review signatures','review'],
+        approved:['Ready to commit','Pear verification passed for the request and the collected responses.','Review commit','review'],
+        committed:['Awaiting replication','The production commit is waiting for a remote peer to replicate it.','Check replication','replicate'],
+        live:['Production','A remote seeder has confirmed this production revision.','View production','live']
+      }[t.phase];
+    }
+    function renderNavigation() {
+      const items = (name, glyph) => '<button class="nav-btn" data-page="' + name + '"' + (page === name ? ' aria-current="page"' : '') + '><span aria-hidden="true" class="rail-icon">' + glyph + '</span>' + name + '</button>';
+      element('navigation').innerHTML = '<div class="rail-group"><span class="section-tag">Workspace</span>' + items('Apps','⊞') + '</div><div class="rail-group"><span class="section-tag">' + escapeText(currentApp().name) + '</span>' + items('Releases','⇧') + items('Distribution','◎') + items('People','♧') + '</div>';
+      element('profile').setAttribute('aria-current', page === 'Profile' ? 'page' : 'false');
+      const sep = '<span aria-hidden="true">/</span>';
+      element('crumbs').innerHTML = page === 'Apps' || page === 'Profile' ? escapeText(page) :
+        button('library','Apps','text-btn') + sep + '<span>' + escapeText(currentApp().name) + '</span>' + sep + '<span>' + page + '</span>';
+    }
+    function heading(name, options = '') {
+      return '<div class="page-head"><h1>' + name + '</h1>' + options + '</div>';
+    }
+    function tabs() {
+      return '<div class="segment" role="group" aria-label="App target">' + currentApp().targets.map((t, i) =>
+        '<button data-target="' + i + '" aria-pressed="' + (i === targetIndex) + '">' + t.kind + '</button>').join('') + '</div>';
+    }
+    function lines() {
+      const t = target();
+      const states = [t.dev.build ? (t.dev.seeded ? 'Seeding' : 'Staged') : 'Unconfigured', atLeast('staged') ? 'Staged' : 'Pending',
+        atLeast('provisioned') ? 'Provisioned' : 'Pending',
+        t.phase === 'committed' ? 'Replicating' : (atLeast('live') || t.previous) ? 'Live' : 'Pending'];
+      const versions = [t.dev.build ? t.dev.base + '-dev.' + t.dev.build : '—',
+        atLeast('staged') ? t.version : '—', atLeast('provisioned') ? t.version : '—', atLeast('committed') ? t.version : t.previous || '—'];
+      return {states, versions};
+    }
+    function releases() {
+      const t = target(), [title, info, action, command] = steps(), {states, versions} = lines();
+      const rows = lineNames.map((name, i) => '<li><button class="line" data-line="' + i + '"><span><strong>' + name + '</strong><span class="sub">' + lineKinds[i] + '</span></span><span class="mono">' + versions[i] + '</span><span class="line-state">' + states[i] + '</span><span class="arrow" aria-hidden="true">›</span></button></li>').join('');
+      const policy = t.signers.length ? t.threshold + ' of ' + t.signers.length + ' signers' : 'Unconfigured';
+      const facts = '<div class="record"><h3>Signing policy</h3><p>' + policy + ' · ' + escapeText(t.kind.toLowerCase()) + '</p>' + button('policy',t.signers.length ? 'Review policy' : 'Configure policy','text-btn') + '</div><div class="record"><h3>Local folder</h3><p class="mono">' + escapeText(t.path) + '</p></div>';
+      const headlineVersion = command === 'dev-preview' ? t.dev.base + '-dev.1' : t.version;
+      return heading('Releases',tabs()) + '<article class="candidate"><div><span class="section-tag">' + title + '</span><h2>' + headlineVersion + '</h2><p class="intro">' + info + '</p></div>' + button(command,action,'primary') + '</article>' +
+        '<div class="grid"><section><div class="section-head"><h2>Release lines</h2></div><div class="panel flush"><ul class="lines">' + rows + '</ul></div></section>' +
+        '<section><div class="section-head"><h2>Target details</h2></div><div class="panel">' + facts + '</div></section></div>' +
+        (t.events.length ? '<section style="margin-top:28px"><div class="section-head"><h2>Release activity</h2></div><div class="panel">' + t.events.slice(-4).reverse().map(e => '<div class="record">' + escapeText(e) + '</div>').join('') + '</div></section>' : '');
+    }
+    function library() {
+      return heading('Apps',button('add','Add app','primary')) + '<div class="app-list">' + apps.map((app, i) =>
+        '<button class="app-card" data-app="' + i + '"><span class="tile" aria-hidden="true">' + escapeText(app.name[0].toUpperCase()) + '</span><span><strong>' + escapeText(app.name) + '</strong><span class="sub">' + app.targets.map(t => t.kind).join(' · ') + '</span></span><span class="arrow" aria-hidden="true">›</span></button>').join('') + '</div>';
+    }
+    function distribution() {
+      const t = target();
+      return heading('Distribution',tabs()) + '<p class="intro wide-intro">Availability observations for the ' + escapeText(t.kind.toLowerCase()) + ' target.</p><div class="grid"><section class="panel"><div class="section-head"><h2>Replication</h2></div>' +
+        (t.dev.build ? pair('Development',t.dev.seeded ? 'Local seeder running' : 'Local seeder stopped') : '') +
+        (atLeast('staged') ? pair('RC','Revision fetched from network') : '') + (atLeast('provisioned') ? pair('Prerelease','Revision fetched from network') : '') +
+        (atLeast('committed') ? pair('Production', atLeast('live') ? 'Latest commit observed' : 'Confirmation pending') : t.previous ? pair('Production','Previous release observed') : '') +
+        (!t.dev.build && !atLeast('staged') ? '<p class="empty">Stage a development build or RC to see its availability.</p>' : '') +
+        '</section><section class="panel"><div class="section-head"><h2>Infrastructure</h2></div>' +
+        (t.demo ? '<div class="record"><h3>Studio mirror</h3><p>Production metadata and blob cores assigned. Latest revision on this mirror is unverified.</p></div>' : '') +
+        '<div class="record"><h3>This device’s relay</h3><p>No relay configured in the local Pear sidecar.</p></div>' + button('infrastructure','Infrastructure options','text-btn') + '</section></div>';
+    }
+    function members() {
+      const app = currentApp();
+      return heading('People',button('invite','Preview invitation','primary')) + '<p class="intro wide-intro">Project access and release signing are managed independently.</p><section class="panel"><div class="section-head"><h2>Project members</h2></div>' +
+        app.members.map((name,i) => '<div class="pair record"><div class="member"><span class="avatar">' + escapeText(name.split(' ').map(n => n[0]).join('')) + '</span><div><strong>' + escapeText(name) + '</strong><small>' + (i ? 'Project member' : 'Project owner · You') + '</small></div></div><span class="sub">' +
+        escapeText(app.targets.filter(t => t.signers.includes(name)).map(t => t.kind).join(' & ') || 'No') + ' signer</span></div>').join('') +
+        (app.invites.length ? '<h3 style="margin:20px 0 6px">Draft invitations</h3>' + app.invites.map(n => pair(n,'Member · Unsent')).join('') : '') + '</section>';
+    }
+    function profile() {
+      return heading('Profile') + '<section class="panel"><div class="member"><span class="avatar">AV</span><div><h2>Avery Vale</h2><small>Example local profile</small></div></div><div class="record" style="margin-top:18px"><h3>Release signing</h3><p>Signing uses the named key on the signer’s machine. Project membership and the local Pear identity have separate roles.</p></div><div class="record"><h3>Projects</h3><p>' + apps.map(a => escapeText(a.name)).join(' · ') + '</p></div></section>';
+    }
+    function render() {
+      renderNavigation();
+      document.title = page + ' · Grocer';
+      main.innerHTML = '<div class="notice" role="status">' + escapeText(message) + '</div>' + ({Apps:library,Releases:releases,Distribution:distribution,People:members,Profile:profile})[page]();
+    }
+    function go(next) { page = next; message = ''; render(); main.focus({preventScroll:true}) }
+    function show(title, body) {
+      element('dialog-body').innerHTML = '<div class="dialog-head"><h2 id="dialog-title" tabindex="-1">' + escapeText(title) + '</h2><button class="close" data-action="close" aria-label="Close dialog">×</button></div>' + body;
+      if (!dialog.open) dialog.showModal();
+      element('dialog-title').focus({preventScroll:true});
+    }
+    function field(label, id, hint, max = 130) {
+      return '<label>' + label + '<input name="' + id + '" placeholder="' + hint + '" maxlength="' + max + '"></label>';
+    }
+    function change(phase, note) {
+      target().phase = phase;
+      record(note);
+    }
+    function record(note) {
+      target().events.push(note);
+      message = note + ' · Preview';
+      dialog.close(); render();
+      main.focus({preventScroll:true});
+    }
+    function lineDetail(index) {
+      const t = target(), {states,versions} = lines(), available = versions[index] !== '—';
+      show(lineNames[index] + ' line', '<dl class="info"><dt>Target</dt><dd>' + t.kind + '</dd><dt>Operation</dt><dd>' + lineKinds[index] + '</dd><dt>Version</dt><dd>' + versions[index] + '</dd><dt>Status</dt><dd>' + states[index] + '</dd></dl>' +
+        (available ? '<div><p class="help">Example pinned revision</p><code class="keys">' + link(index) + '</code></div>' : '') +
+        '<p class="help">' + ['A parallel drive for development builds.', 'Stage an assembled deployment directory here before provisioning a candidate.', 'QA reviews this exact provisioned revision before signing.', 'The production revision advances when a quorum-backed commit succeeds.'][index] + '</p>' +
+        (index === 0 ? '<div class="actions">' + (t.dev.build && !t.dev.seeded ? button('dev-seed','Start development seeder','primary') : '') + button('dev-preview','Preview development staging',t.dev.seeded || !t.dev.build ? 'primary' : 'button') + '</div>' : ''));
+    }
+    function policyReview() {
+      const t = target(), configured = t.signers.length > 0, signers = configured ? t.signers : [people[0]];
+      show(configured ? 'Signing policy' : 'Set up a sample policy',
+        '<dl class="info"><dt>Namespace</dt><dd><code>' + escapeText(namespace()) + '</code></dd><dt>Threshold</dt><dd>' + (configured ? t.threshold : 1) + ' of ' + signers.length + '</dd></dl>' +
+        '<div><h3>Signer order</h3><ol class="changes">' + signers.map(n => '<li>' + escapeText(n) + '</li>').join('') + '</ol></div>' + codeField(configured ? 'Example production destination' : 'Proposed example destination',bareLink(3)) +
+        '<p class="help">A different signer set, namespace or threshold derives a different production link.</p>' +
+        (configured ? '' : button('policy-confirm','Use this example policy','primary')));
+    }
+    function devPreview() {
+      const t = target(), path = t.kind === 'Desktop' ? '~/Prepared builds/' + currentApp().name : t.path + '/dist';
+      show('Preview development staging','<dl class="info"><dt>Artifact</dt><dd><code>' + escapeText(path) + '</code></dd><dt>Platforms</dt><dd>' + systems() + '</dd><dt>Build version</dt><dd>' + t.dev.base + '-dev.' + (t.dev.build + 1) + '</dd></dl>' +
+        codeField('Embedded upgrade link · Development',bareLink(0)) + sampleDiff(!t.dev.build) + button('dev-stage',t.dev.build ? 'Stage development revision' : 'Create development drive and stage','primary'));
+    }
+    function review() {
+      const t = target(), count = t.responses.length;
+      const row = '<dl class="info"><dt>Release</dt><dd>' + escapeText(currentApp().name) + ' · ' + t.kind + ' · ' + t.version + '</dd><dt>Platforms</dt><dd>' + systems() + '</dd><dt>Policy</dt><dd>' + t.threshold + ' of ' + t.signers.length + ' signers</dd></dl>' + codeField('Pinned prerelease source',link(2)) + codeField('Production destination',bareLink(3));
+      const signatures = '<ul class="members-list">' + t.signers.map(name => '<li><span>' + escapeText(name) + (name === people[0] ? ' · You' : '') + '</span><span class="sub">' + (t.responses.includes(name) ? 'Response received' : 'Awaiting response') + '</span></li>').join('') + '</ul>';
+      if (t.phase === 'requested') return show('Review signing request',row + sampleDiff(!t.previous) + '<p class="help">Confirm the target and revision, then verify the request before signing.</p>' + button('verify-request','Verify request','primary'));
+      if (t.phase === 'approved') return show('Commit production release', row + status(count + ' verified · Quorum met') + '<p>Commit version ' + t.version + ' to the example production drive.</p>' + button('commit','Simulate production commit','primary'));
+      const available = t.signers.filter(n => n !== people[0] && !t.responses.includes(n));
+      const imports = available.length ? '<form id="response-form"><label>Sample external response<select name="signer">' + available.map(n => '<option>' + escapeText(n) + '</option>').join('') + '</select></label><button class="button">Import sample response</button></form>' : '';
+      show('Review signatures',row + status(count + ' of ' + t.threshold + ' required responses', count < t.threshold) + signatures +
+        (!t.responses.includes(people[0]) ? button('sign','Simulate my signature','primary') : '') + imports +
+        '<div><button class="primary" data-action="verify-responses"' + (count < t.threshold ? ' disabled' : '') + '>Verify collected responses</button></div>');
+    }
+    function handleAction(action) {
+      const t = target();
+      switch (action) {
+        case 'library': return go('Apps');
+        case 'profile': return go('Profile');
+        case 'close': return dialog.close();
+        case 'live': return lineDetail(3);
+        case 'policy': return policyReview();
+        case 'policy-confirm': t.signers = [people[0]]; t.threshold = 1; return record('Example signing policy configured');
+        case 'dev-preview': return devPreview();
+        case 'dev-stage':
+          t.dev.build++; t.dev.length += t.dev.length ? 8 : 24; t.dev.seeded = false;
+          record('Development revision ' + revision(0) + ' staged');
+          return lineDetail(0);
+        case 'dev-seed': t.dev.seeded = true; return record('Development seeder started for ' + revision(0));
+        case 'add': return show('Add an app','<p class="help">Enter at least one example folder. Paths stay in this preview for this session.</p><form id="add-form">' +
+          field('App name','appName','My app',45) + field('Desktop project folder','desktop','~/Projects/my-app') + field('Mobile project folder','mobile','~/Projects/my-app-mobile') +
+          '<span class="help" id="form-error" role="alert"></span><button class="primary">Add app</button></form>');
+        case 'invite': return show('Preview an invitation','<p class="help">A member invitation grants project access. Adding a production signer requires a change to the target’s signing policy.</p><form id="invite-form">' +
+          field('Invitee name','person','Example member',55) + '<span class="help" id="form-error" role="alert"></span><button class="primary">Create draft invitation</button></form>');
+        case 'stage': return show('Preview RC staging','<p>Stage the assembled ' + t.kind.toLowerCase() + ' deployment directory as version ' + t.version + '.</p><p class="help">The preview will mark the candidate staged and seed it on an example peer.</p>' + button('stage-confirm','Simulate staging','primary'));
+        case 'stage-confirm': return change('staged','RC staged and seeded');
+        case 'provision': return show('Preview provision','<dl class="info"><dt>Source</dt><dd>RC · ' + t.version + ' · ' + revision(1) + '</dd><dt>Target</dt><dd>Writable prerelease drive</dd><dt>Baseline</dt><dd>' + (t.previous ? 'Production · ' + t.previous + ' · ' + revision(3) : 'First production revision · 0.0') + '</dd></dl><p class="help">The preview will provision this exact candidate and seed the QA revision.</p>' + button('provision-confirm','Provision prerelease','primary'));
+        case 'provision-confirm': return change('provisioned','Prerelease provisioned and seeded');
+        case 'request': return show('Prepare signing request','<p>Record QA acceptance and request signatures for this seeded ' + t.kind.toLowerCase() + ' prerelease.</p><code class="keys">' + link(2) + '</code>' + button('request-confirm','Accept candidate and prepare request','primary'));
+        case 'request-confirm': return change('requested','QA accepted and signing request prepared');
+        case 'review': return review();
+        case 'verify-request': change('verified','Signing request verified'); return review();
+        case 'sign': if (!t.responses.includes(people[0])) t.responses.push(people[0]); t.events.push('Local sample signature collected'); render(); return review();
+        case 'verify-responses': if (t.responses.length >= t.threshold) change('approved','Collected responses verified'); return;
+        case 'commit': return change('committed','Production committed; awaiting remote replication');
+        case 'replicate': return show('Check production replication','<p>Simulate a remote seeder confirming this exact production revision.</p><code class="keys">' + link(3) + '</code>' + button('replicate-confirm','Simulate remote confirmation','primary'));
+        case 'replicate-confirm': return change('live','Production revision confirmed by a remote seeder');
+        case 'infrastructure': return show('Infrastructure options','<div><h3>Seeder</h3><p class="help">Keeps a release drive available to peers.</p></div><div><h3>Blind mirror</h3><p class="help">Keeps replicas of the cores assigned to it.</p></div><div><h3>Relay</h3><p class="help">Forwards connections between peers. A Railway deployment requires a compatible network setup. Provider deployment is planned.</p></div>');
+      }
+    }
+    document.addEventListener('click', e => {
+      const el = e.target.closest('button');
+      if (!el) return;
+      if (el.dataset.page) return go(el.dataset.page);
+      if (el.dataset.app !== undefined) { selected = Number(el.dataset.app); targetIndex = 0; return go('Releases') }
+      if (el.dataset.target !== undefined) { targetIndex = Number(el.dataset.target); message = ''; render(); main.querySelector('[aria-pressed="true"]').focus(); return }
+      if (el.dataset.line !== undefined) return lineDetail(Number(el.dataset.line));
+      if (el.dataset.action) handleAction(el.dataset.action);
+    });
+    document.addEventListener('submit', e => {
+      e.preventDefault();
+      const data = new FormData(e.target), get = name => String(data.get(name) || '').trim();
+      if (e.target.id === 'response-form') {
+        const t = target(), signer = get('signer');
+        if (t.signers.includes(signer) && !t.responses.includes(signer)) { t.responses.push(signer); t.events.push('Sample response imported from ' + signer) }
+        render(); return review();
+      }
+      if (e.target.id === 'invite-form') {
+        const name = get('person'), app = currentApp();
+        if (!name || [ ...app.members, ...app.invites ].some(n => n.toLowerCase() === name.toLowerCase())) {
+          element('form-error').textContent = 'Enter a new member name.'; return;
+        }
+        app.invites.push(name); dialog.close(); return go('People');
+      }
+      if (e.target.id === 'add-form') {
+        const name = get('appName'), desktop = get('desktop'), mobile = get('mobile');
+        if (!name || (!desktop && !mobile)) { element('form-error').textContent = 'Enter an app name and at least one folder.'; return }
+        const targets = [];
+        if (desktop) targets.push(release('Desktop',desktop));
+        if (mobile) targets.push(release('Mobile',mobile));
+        apps.push({name,members:[people[0]],invites:[],targets}); selected = apps.length - 1; targetIndex = 0; dialog.close(); go('Releases');
+      }
+    });
+    render();
+  </script>
+</body>
+</html>
