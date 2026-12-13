@@ -14,6 +14,7 @@ const devLink = 'pear://' + 'y'.repeat(52)
 const digest = value => createHash('sha256').update(value).digest('hex')
 
 async function fixture(t, expectedWorkflow = signedUrl) {
+  const gatewayRequest = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Gateway offline') })
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'grocer-signed-'))
   t.after(() => fs.rm(root, { recursive: true, force: true }))
   const project = path.join(root, 'mobile')
@@ -88,7 +89,7 @@ async function fixture(t, expectedWorkflow = signedUrl) {
     }
   }
   connect(ws)
-  return { ws, id, store, project, add, packages, connect, touches: () => touched, seeds: () => seeded,
+  return { ws, id, store, project, add, packages, connect, gatewayRequest, touches: () => touched, seeds: () => seeded,
     file: name => files.has(name) ? Buffer.from(files.get(name), 'base64') : null,
     published: () => JSON.parse(files.get('/grocer-releases.json')), tamper: () => { head++ } }
 }
@@ -119,6 +120,7 @@ test('signed packages use a separate persistent catalog and preserve existing re
   assert.equal(f.published().iosGateway, undefined)
   assert.equal(f.published().releases.length, 3)
   assert.equal(f.seeds(), 3)
+  assert.equal(f.gatewayRequest.mock.callCount(), 0)
   const loaded = new Workspace(f.store)
   assert.equal(loaded.target(id).signedCatalog.link, catalogLink)
   assert.equal(loaded.getState().apps[0].targets[0].signedGateway, null)
@@ -193,6 +195,28 @@ test('new and previously unconfigured catalogs publish the hosted gateway', asyn
   assert.equal(f.published().iosGateway, hosted)
   assert.deepEqual(f.published().releases, prepared.releases)
   assert.equal(f.touches(), 1)
+})
+
+test('seeding asks the hosted gateway for the latest iOS manifest even after an offline stage', async t => {
+  const f = await fixture(t)
+  const { ws, id, gatewayRequest } = f
+  const android = await ws.signed.prepare(id, 1, [f.add('android', '1.0.0')])
+  await ws.signed.stage(id, android.id)
+  assert.equal(gatewayRequest.mock.callCount(), 0)
+
+  const first = await ws.signed.prepare(id, 2, [f.add('ios', '1.0.0')])
+  await ws.signed.stage(id, first.id)
+  const latest = await ws.signed.prepare(id, 3, [f.add('ios', '1.0.1')])
+  await ws.signed.stage(id, latest.id)
+  ws.signed.seed(id, true)
+  const requests = gatewayRequest.mock.calls.map(call => call.arguments)
+  assert.deepEqual(requests.map(([url]) => url), [first, latest, latest].map(build =>
+    'https://realpainpoints.com/grocer/v1/' + catalogLink.slice(7) + '/manifest/' + build.releases[0].sha256 + '.plist'))
+  for (const [, options] of requests) {
+    assert.equal(options.method, 'HEAD')
+    assert.equal(options.redirect, 'error')
+    assert.ok(options.signal instanceof AbortSignal)
+  }
 })
 
 test('a connected mobile workflow can stage signed installers alongside OTA artifacts', async t => {

@@ -260,7 +260,7 @@ class SignedBuilds {
         const next = { link, iosGateway, verlink: result.verlink || result.base, releases, stagedAt: new Date().toISOString(),
           ...(includeDisplay ? { displayVersion: 1, title, previous } : {}) }
         ws.patchTarget(id, { signedCatalog: next, signedPublishing: null, signedPublishingDisplay: null, signedPrepared: null })
-        ws.startDriveSeed(link)
+        this.seed(id, true)
         return next
       } finally { await disk.rm(temp, { recursive: true, force: true }) }
     })
@@ -269,7 +269,20 @@ class SignedBuilds {
   seed(id, start) {
     const { signedCatalog } = this.target(id)
     if (!signedCatalog?.verlink) throw new Error('Stage at least one signed build before seeding the catalog.')
-    return start ? this.ws.startDriveSeed(signedCatalog.link) : this.ws.stopDriveSeed(signedCatalog.link)
+    if (!start) return this.ws.stopDriveSeed(signedCatalog.link)
+    const state = this.ws.startDriveSeed(signedCatalog.link)
+    if (signedCatalog.iosGateway === hostedGateway) {
+      const release = signedCatalog.releases?.find(entry => entry.platform === 'ios')
+      if (release) {
+        const key = encodeURIComponent(signedCatalog.link.slice(7))
+        const digest = encodeURIComponent(release.sha256)
+        // The installer can also request this manifest on demand if the gateway is offline.
+        void fetch(`${hostedGateway}/v1/${key}/manifest/${digest}.plist`, {
+          method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(30000)
+        }).catch(() => {})
+      }
+    }
+    return state
   }
 }
 
